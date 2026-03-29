@@ -6,11 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.responses import paginated, success
 from app.db.session import get_db
-from app.dependencies import get_current_user, require_same_user
+from app.dependencies import get_current_user, require_bot_secret, require_same_user
 from app.models.user import User
 from app.models.workout import WorkoutModality
 from app.schemas.workout import SessionCreate, SessionRead, SessionUpdate
-from app.services import workout_service
+from app.schemas.discord import PersonalBestResponse
+from app.services import discord_service, workout_service
 
 router = APIRouter()
 
@@ -84,3 +85,21 @@ async def delete_session(
 ):
     require_same_user(user_id, current_user)
     await workout_service.delete_session(db, user_id, workout_id)
+
+
+@router.get(
+    "/pb",
+    response_model=dict,
+    summary="Get personal best for an exercise",
+    dependencies=[Depends(require_bot_secret)],
+)
+async def get_personal_best(
+    user_id: UUID,
+    exercise_id: UUID = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.core.exceptions import NotFoundError
+    pb = await discord_service.get_personal_best(db, user_id, exercise_id)
+    if pb is None:
+        raise NotFoundError("No personal best found for this exercise")
+    return success(PersonalBestResponse(**pb).model_dump())

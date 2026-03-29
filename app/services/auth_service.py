@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -71,7 +71,7 @@ async def refresh(db: AsyncSession, token: str) -> tuple[str, str]:
         select(RefreshToken).where(
             RefreshToken.token_hash == token_hash,
             RefreshToken.revoked_at.is_(None),
-            RefreshToken.expires_at > datetime.now(timezone.utc),
+            RefreshToken.expires_at > datetime.utcnow(),
         )
     )
     stored = result.scalar_one_or_none()
@@ -79,7 +79,7 @@ async def refresh(db: AsyncSession, token: str) -> tuple[str, str]:
         raise UnauthorizedError("Refresh token is invalid or has been revoked")
 
     # Revoke old token
-    stored.revoked_at = datetime.now(timezone.utc)
+    stored.revoked_at = datetime.utcnow()
 
     user_id = UUID(payload["sub"])
     access_token = create_access_token(str(user_id))
@@ -90,7 +90,7 @@ async def refresh(db: AsyncSession, token: str) -> tuple[str, str]:
 
 
 def _store_refresh_token(db: AsyncSession, user_id: UUID, token: str) -> None:
-    expires_at = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    expires_at = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     rt = RefreshToken(
         user_id=user_id,
         token_hash=_hash_token(token),

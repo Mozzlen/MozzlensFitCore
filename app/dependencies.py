@@ -1,9 +1,11 @@
+import secrets
 from uuid import UUID
 
 from fastapi import Depends, Header
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_token
 from app.db.session import get_db
@@ -33,6 +35,13 @@ async def get_current_user(
     if user is None:
         raise UnauthorizedError("User not found")
     return user
+
+
+async def require_bot_secret(x_bot_secret: str = Header(...)) -> None:
+    if not settings.FITCORE_BOT_SECRET:
+        raise UnauthorizedError("Bot secret not configured")
+    if not secrets.compare_digest(x_bot_secret, settings.FITCORE_BOT_SECRET):
+        raise UnauthorizedError("Invalid bot secret")
 
 
 def require_same_user(user_id: UUID, current_user: User = Depends(get_current_user)) -> User:

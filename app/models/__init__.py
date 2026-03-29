@@ -1,3 +1,4 @@
+from app.models.discord import DiscordGuildConfig, DiscordLink, DiscordPendingLink
 from app.models.exercise_library import ExerciseLibrary
 from app.models.goal import Goal
 from app.models.nutrition import NutritionEntry
@@ -15,4 +16,7 @@ __all__ = [
     "Programme",
     "NutritionEntry",
     "WeightEntry",
+    "DiscordLink",
+    "DiscordPendingLink",
+    "DiscordGuildConfig",
 ]
