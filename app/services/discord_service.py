@@ -1,5 +1,5 @@
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select, text
@@ -23,7 +23,7 @@ async def create_pending_link(db: AsyncSession, discord_user_id: str) -> dict:
         await db.delete(row)
 
     token = secrets.token_urlsafe(32)
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    expires_at = datetime.utcnow() + timedelta(minutes=10)
 
     pending = DiscordPendingLink(
         discord_user_id=discord_user_id,
@@ -48,7 +48,7 @@ async def finalize_link(db: AsyncSession, token: str, fitcore_user_id: UUID) -> 
     if pending is None:
         raise NotFoundError("Link token not found or already used")
 
-    if pending.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+    if pending.expires_at < datetime.utcnow():
         await db.delete(pending)
         await db.commit()
         raise NotFoundError("Link token has expired. Run /register again.")
